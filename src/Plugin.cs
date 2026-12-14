@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace InscryptionLanguageToggle;
 
-[BepInPlugin(Id, "Inscryption Language Toggle", "1.1.0")]
+[BepInPlugin(Id, "Inscryption Language Toggle", "1.2.0")]
 public sealed partial class Plugin : BaseUnityPlugin
 {
     public const string Id = "dev.nastem.inscryptionlanguagetoggle";
@@ -38,7 +38,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         toggleKey = Config.Bind("General", "ToggleKey", new KeyboardShortcut(KeyCode.Z),
             "One key or a BepInEx shortcut such as F8 or Z + LeftShift.");
         rebindKey = Config.Bind("General", "RebindKey", KeyCode.F7,
-            "Press to change ToggleKey in game. Press again to cancel. None disables rebinding.");
+            "Press to change ToggleKey in game. Press again to cancel. None disables only this extra shortcut.");
         primary = Config.Bind("General", "PrimaryLanguage", Language.English, "First built-in game language.");
         secondary = Config.Bind("General", "SecondaryLanguage", Language.ChineseSimplified, "Second built-in game language.");
         showNotification = Config.Bind("General", "ShowNotification", true, "Show a short language indicator.");
@@ -52,6 +52,7 @@ public sealed partial class Plugin : BaseUnityPlugin
             DialogueRefresh.Install(harmony);
             GameRefresh.Install(harmony);
             reservation = new HotkeyReservation(harmony);
+            InstallOptions();
             SceneManager.sceneUnloaded += TrimScene;
             Logger.LogInfo($"Ready. Shortcut: {toggleKey.Value}.");
         }
@@ -70,7 +71,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         var second = secondary.Value;
         var validPair = LanguageSession.IsBuiltIn(first) && LanguageSession.IsBuiltIn(second) && first != second;
         var activeKey = enabledSetting.Value && validPair ? shortcut.MainKey : KeyCode.None;
-        if (HandleRebind(activeKey))
+        if (HandleRebind())
             return;
         reservation.Update(activeKey);
 
@@ -141,7 +142,7 @@ public sealed partial class Plugin : BaseUnityPlugin
 
     private void OnGUI()
     {
-        if (Time.unscaledTime >= notificationUntil || Event.current.type != EventType.Repaint)
+        if (notification == null || Time.unscaledTime >= notificationUntil || Event.current.type != EventType.Repaint)
             return;
 
         if (notificationStyle == null)
@@ -162,6 +163,7 @@ public sealed partial class Plugin : BaseUnityPlugin
     private void OnDestroy()
     {
         SceneManager.sceneUnloaded -= TrimScene;
+        owner = null;
         reservation?.Dispose();
         LanguageSession.Clear();
         harmony?.UnpatchSelf();

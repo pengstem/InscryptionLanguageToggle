@@ -20,8 +20,34 @@ public sealed partial class Plugin
     private bool listening;
     private KeyCode waitForRelease;
     private bool chinese;
+    private bool fromMenu;
 
-    private bool HandleRebind(KeyCode activeKey)
+    private string ShortcutLabel()
+    {
+        var shortcut = toggleKey.Value;
+        var parts = shortcut.Modifiers.Select(k => k.ToString().Replace("Left", "L")
+            .Replace("Right", "R").Replace("Control", "Ctrl"));
+        return string.Join("+", parts.Concat(new[] { shortcut.MainKey.ToString() }));
+    }
+
+    private void BeginCapture(bool menu)
+    {
+        fromMenu = menu;
+        listening = true;
+        reservation.Update(toggleKey.Value.MainKey, true);
+        chinese = Localization.CurrentLanguage == Language.ChineseSimplified;
+        TextRefresh.SetNotificationFont(Localization.CurrentLanguage);
+        if (menu)
+        {
+            notificationUntil = Time.unscaledTime + 10;
+            notification = null;
+            return;
+        }
+        ShowBinding(chinese ? $"切换语言 [{ShortcutLabel()}]   请按新快捷键（Esc 取消）" :
+            $"Language [{ShortcutLabel()}]   Press new key   (Esc cancels)", 10);
+    }
+
+    private bool HandleRebind()
     {
         // Keep Rewired mappings suspended until the captured key is up.
         if (waitForRelease != KeyCode.None)
@@ -38,12 +64,7 @@ public sealed partial class Plugin
                 trigger == toggleKey.Value.MainKey || !Input.GetKeyDown(trigger) || IsTyping())
                 return false;
 
-            listening = true;
-            reservation.Update(activeKey, true);
-            chinese = Localization.CurrentLanguage == Language.ChineseSimplified;
-            TextRefresh.SetNotificationFont(Localization.CurrentLanguage);
-            ShowBinding(chinese ? $"切换语言 [{toggleKey.Value}]   请按新快捷键（{trigger} 取消）" :
-                $"Language [{toggleKey.Value}]   Press new key   ({trigger} cancels)", 10);
+            BeginCapture(false);
             return true;
         }
 
@@ -61,9 +82,9 @@ public sealed partial class Plugin
 
         listening = false;
         waitForRelease = key;
-        if (key == trigger || key == KeyCode.Escape || IsTyping())
+        if ((!fromMenu && key == trigger) || key == KeyCode.Escape || IsTyping())
         {
-            ShowBinding(chinese ? $"已取消，仍为 {toggleKey.Value}" : $"Unchanged: {toggleKey.Value}", 2);
+            ShowBinding(chinese ? $"已取消，仍为 {ShortcutLabel()}" : $"Unchanged: {ShortcutLabel()}", 2);
             return true;
         }
 
@@ -73,7 +94,7 @@ public sealed partial class Plugin
             toggleKey.Value = next;
             if (!Config.SaveOnConfigSet)
                 Config.Save();
-            ShowBinding(chinese ? $"语言切换键已设为 {next}" : $"Language key: {next}", 2);
+            ShowBinding(chinese ? $"语言切换键已设为 {ShortcutLabel()}" : $"Language key: {ShortcutLabel()}", 2);
         }
         catch (Exception error)
         {
