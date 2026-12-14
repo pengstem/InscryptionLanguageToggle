@@ -51,13 +51,18 @@ internal static class TextRefresh
         }
     }
 
+    internal static void SetNotificationFont(Language target)
+    {
+        FontReplacementData.Initialize();
+        NotificationFont = FontReplacementData.instance.languageFontReplacements
+            .Find(group => group.languages.Contains(target))?.fontReplacements.Find(entry => entry.Font != null)?.Font;
+    }
+
     internal static void Refresh(Language previous, Language target)
     {
         Refreshed.Clear();
         Indices.Clear();
-        FontReplacementData.Initialize();
-        NotificationFont = FontReplacementData.instance.languageFontReplacements
-            .Find(group => group.languages.Contains(target))?.fontReplacements.Find(entry => entry.Font != null)?.Font;
+        SetNotificationFont(target);
 
         foreach (var localizer in InScene<LocalizeUI>())
             RefreshStatic(localizer, localizer.GetComponent<Text>(), () => localizeUi(localizer));

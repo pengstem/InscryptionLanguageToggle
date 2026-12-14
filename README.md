@@ -4,10 +4,16 @@
 
 Press **Z** to switch between English and Simplified Chinese in-game. The mod uses the game's translations and fonts and updates open rulebook pages, cards, dialogue, and common UI. The key, languages, notification, and persistence are configurable.
 
+## 游戏内改键 · Change the shortcut
+
+按一下 **F7**，松开后按想用的新键，例如 **F8**。组合键请先按住 Ctrl、Shift 或 Alt，再按主键。右上角会显示新按键，立即生效并自动保存。再按一次 **F7**、按 **Esc** 或等待 10 秒可取消。想恢复默认键就按 **F7 → Z**。
+
+Press and release **F7**, then press the new shortcut, such as **F8** or **Left Shift + J**. It applies immediately and is saved across restarts. Press **F7** again or **Esc** to cancel. Use **F7 → Z** to restore the default.
+
 ## 安装 · Installation
 
 1. 安装 [BepInExPack for Inscryption 5.4.2306](https://thunderstore.io/c/inscryption/p/BepInEx/BepInExPack_Inscryption/)。
-2. 从 [GitHub Releases](https://github.com/pengstem/InscryptionLanguageToggle/releases/latest) 下载 ZIP 或 DLL。使用 Thunderstore 或 r2modman 时，将 `dist/InscryptionLanguageToggle-1.0.0.zip` 导入 Inscryption 配置档。手动安装时，将 `dist/InscryptionLanguageToggle.dll` 放入游戏目录的 `BepInEx/plugins/`。
+2. 从 [GitHub Releases](https://github.com/pengstem/InscryptionLanguageToggle/releases/latest) 下载 ZIP 或 DLL。使用 Thunderstore 或 r2modman 时，将 `dist/InscryptionLanguageToggle-1.1.0.zip` 导入 Inscryption 配置档。手动安装时，将 `dist/InscryptionLanguageToggle.dll` 放入游戏目录的 `BepInEx/plugins/`。
 3. 通过 BepInEx 启动游戏，再按 **Z**。首次启动后会生成配置文件。
 
    On Windows with manual installation, use the loader entry point provided by the game-specific pack. On Linux with Proton and a manual Steam install, set the Steam launch option to `WINEDLLOVERRIDES="winhttp=n,b" %command%`.
@@ -21,18 +27,20 @@ ln -s doorstop_libs/libdoorstop_x64.so libdoorstop.so
 
 ## 配置 · Configuration
 
-编辑 `BepInEx/config/dev.nastem.inscryptionlanguagetoggle.cfg`，再启动游戏。
+如需更改改键入口或语言，编辑 `BepInEx/config/dev.nastem.inscryptionlanguagetoggle.cfg`，再启动游戏。
 
 ```ini
 [General]
 Enabled = true
 ToggleKey = Z
+RebindKey = F7
 PrimaryLanguage = English
 SecondaryLanguage = ChineseSimplified
 ShowNotification = true
 PersistLanguage = false
 ```
 
+- `RebindKey` 控制改键入口。设为 `None` 可关闭。若它和 `ToggleKey` 主键相同，优先切换语言。关闭语言提示仍会显示改键提示。
 - 手柄和鼠标照常工作。原版用 `Z` 作选择和备用选择。启用 Mod 且使用 `Z` 时，Mod 会在本次运行中停用 Rewired 里绑定到该键的动作。改成 `ToggleKey = F8` 可恢复原版 `Z` 操作。
 - 支持 `F8` 等 Unity 键名和 `Z + LeftShift` 等 BepInEx 组合键。组合键也会保留其主键给 Mod。输入框、终端和卡牌命名期间，文字输入优先。
 - 语言名使用原生枚举。可选 `English`、`French`、`Italian`、`German`、`Spanish`、`BrazilianPortuguese`、`Turkish`、`Russian`、`Japanese`、`Korean`、`ChineseSimplified`、`ChineseTraditional`。当前语言在所选语言对以外时，首次按键会切到 `PrimaryLanguage`。

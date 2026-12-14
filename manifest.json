@@ -1,6 +1,6 @@
 {
   "name": "InscryptionLanguageToggle",
-  "version_number": "1.0.0",
+  "version_number": "1.1.0",
   "website_url": "https://github.com/pengstem/InscryptionLanguageToggle",
   "description": "Press Z to switch instantly between English and Simplified Chinese. Configurable key and languages, with live text refresh.",
   "dependencies": ["BepInEx-BepInExPack_Inscryption-5.4.2306"]

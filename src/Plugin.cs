@@ -11,8 +11,8 @@ using UnityEngine.UI;
 
 namespace InscryptionLanguageToggle;
 
-[BepInPlugin(Id, "Inscryption Language Toggle", "1.0.0")]
-public sealed class Plugin : BaseUnityPlugin
+[BepInPlugin(Id, "Inscryption Language Toggle", "1.1.0")]
+public sealed partial class Plugin : BaseUnityPlugin
 {
     public const string Id = "dev.nastem.inscryptionlanguagetoggle";
 
@@ -37,6 +37,8 @@ public sealed class Plugin : BaseUnityPlugin
         enabledSetting = Config.Bind("General", "Enabled", true, "Enable the language shortcut.");
         toggleKey = Config.Bind("General", "ToggleKey", new KeyboardShortcut(KeyCode.Z),
             "One key or a BepInEx shortcut such as F8 or Z + LeftShift.");
+        rebindKey = Config.Bind("General", "RebindKey", KeyCode.F7,
+            "Press to change ToggleKey in game. Press again to cancel. None disables rebinding.");
         primary = Config.Bind("General", "PrimaryLanguage", Language.English, "First built-in game language.");
         secondary = Config.Bind("General", "SecondaryLanguage", Language.ChineseSimplified, "Second built-in game language.");
         showNotification = Config.Bind("General", "ShowNotification", true, "Show a short language indicator.");
@@ -67,7 +69,10 @@ public sealed class Plugin : BaseUnityPlugin
         var first = primary.Value;
         var second = secondary.Value;
         var validPair = LanguageSession.IsBuiltIn(first) && LanguageSession.IsBuiltIn(second) && first != second;
-        reservation.Update(enabledSetting.Value && validPair ? shortcut.MainKey : KeyCode.None);
+        var activeKey = enabledSetting.Value && validPair ? shortcut.MainKey : KeyCode.None;
+        if (HandleRebind(activeKey))
+            return;
+        reservation.Update(activeKey);
 
         // The release latch also rejects operating-system key repeats.
         if (heldKey != KeyCode.None)
@@ -136,7 +141,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void OnGUI()
     {
-        if (!showNotification.Value || Time.unscaledTime >= notificationUntil || Event.current.type != EventType.Repaint)
+        if (Time.unscaledTime >= notificationUntil || Event.current.type != EventType.Repaint)
             return;
 
         if (notificationStyle == null)
@@ -149,7 +154,9 @@ public sealed class Plugin : BaseUnityPlugin
             };
         }
         notificationStyle.font = TextRefresh.NotificationFont;
-        GUI.Box(new Rect(Screen.width - 200, 16, 184, 34), notification, notificationStyle);
+        notificationStyle.fontSize = notificationStyle.font != null && !notificationStyle.font.dynamic ? 0 : 16;
+        var width = Mathf.Min(Screen.width - 32, Mathf.Max(184, notificationStyle.CalcSize(new GUIContent(notification)).x + 12));
+        GUI.Box(new Rect(Screen.width - width - 16, 16, width, 36), notification, notificationStyle);
     }
 
     private void OnDestroy()

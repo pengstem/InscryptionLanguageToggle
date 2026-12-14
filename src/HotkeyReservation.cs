@@ -12,6 +12,7 @@ internal sealed class HotkeyReservation : IDisposable
 {
     private readonly List<ActionElementMap> reserved = new();
     private KeyCode lastKey;
+    private static bool capturing;
     private bool dirty = true;
     private static KeyCode titlePress;
 
@@ -26,24 +27,26 @@ internal sealed class HotkeyReservation : IDisposable
         SceneManager.sceneLoaded += SceneLoaded;
     }
 
-    internal void Update(KeyCode key)
+    internal void Update(KeyCode key, bool capture = false)
     {
-        if (key != lastKey || dirty)
+        if (key != lastKey || capture != capturing || dirty)
         {
             Restore();
             lastKey = key;
+            capturing = capture;
             dirty = false;
-            if (key != KeyCode.None && ReInput.isReady)
+            if ((capture || key != KeyCode.None) && ReInput.isReady)
             {
                 foreach (var map in ReInput.players.GetPlayer(0).controllers.maps.GetAllMaps<KeyboardMap>())
                 {
                     foreach (var binding in map.GetElementMaps())
                     {
-                        if (binding.keyCode != key || !binding.enabled)
+                        if (!binding.enabled || (!capture && binding.keyCode != key))
                             continue;
                         binding.enabled = false;
                         reserved.Add(binding);
-                        Plugin.Log.LogDebug($"Reserved {key} from Rewired action {binding.actionDescriptiveName}.");
+                        if (!capture)
+                            Plugin.Log.LogDebug($"Reserved {key} from Rewired action {binding.actionDescriptiveName}.");
                     }
                 }
             }
@@ -57,7 +60,7 @@ internal sealed class HotkeyReservation : IDisposable
 
     private static void ExcludeTitlePress(ref bool __result)
     {
-        if (titlePress != KeyCode.None && Input.GetKey(titlePress))
+        if (capturing || (titlePress != KeyCode.None && Input.GetKey(titlePress)))
             __result = false;
     }
 
@@ -75,6 +78,7 @@ internal sealed class HotkeyReservation : IDisposable
     {
         ReInput.InitializedEvent -= Invalidate;
         SceneManager.sceneLoaded -= SceneLoaded;
+        capturing = false;
         titlePress = KeyCode.None;
         Restore();
     }
